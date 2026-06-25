@@ -88,6 +88,18 @@ function OrdersTab() {
     },
   });
 
+function OrdersTab() {
+  const qc = useQueryClient();
+  const [filter, setFilter] = useState<string>("all");
+  const { data: orders = [], isLoading } = useQuery({
+    queryKey: ["orders"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("orders").select("*").order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as unknown as Order[];
+    },
+  });
+
   const updateStatus = async (id: string, status: string) => {
     const { error } = await supabase.from("orders").update({ status }).eq("id", id);
     if (error) return toast.error(error.message);
@@ -104,48 +116,74 @@ function OrdersTab() {
   };
 
   if (isLoading) return <div>Загрузка...</div>;
-  if (orders.length === 0) return <div className="brutal-card p-10 text-center font-display text-2xl">ЗАЯВОК ПОКА НЕТ</div>;
+
+  const counts: Record<string, number> = { all: orders.length };
+  for (const o of orders) counts[o.status] = (counts[o.status] ?? 0) + 1;
+  const visible = filter === "all" ? orders : orders.filter((o) => o.status === filter);
 
   return (
-    <div className="space-y-4">
-      {orders.map((o) => (
-        <div key={o.id} className="brutal-card p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <div className="font-display text-xl">{o.customer_name}</div>
-              <div className="font-mono text-sm opacity-70">{o.contact}{o.telegram && ` · ${o.telegram}`}</div>
-              <div className="font-mono text-xs opacity-50">{new Date(o.created_at).toLocaleString("ru-RU")}</div>
-            </div>
-            <div className="text-right">
-              <div className="font-display text-2xl">{formatPrice(o.total)}</div>
-              <select value={o.status} onChange={(e) => updateStatus(o.id, e.target.value)} className="mt-1 brutal-border bg-paper p-1 font-mono text-xs">
-                {["new", "in_progress", "done", "cancelled"].map((s) => <option key={s} value={s}>{s}</option>)}
-              </select>
-            </div>
-          </div>
-          <div className="mt-3 border-t-[3px] border-ink pt-3">
-            <div className="font-mono text-xs uppercase opacity-70">ПОЗИЦИИ</div>
-            <ul className="mt-1 space-y-1 text-sm">
-              {o.items.map((it) => (
-                <li key={it.id}>{it.emoji} {it.title} — {it.qty} × {formatPrice(it.price)}</li>
-              ))}
-            </ul>
-          </div>
-          {o.comment && (
-            <div className="mt-3 brutal-border bg-acid/30 p-3 text-sm"><b>Комментарий:</b> {o.comment}</div>
-          )}
-          <button onClick={() => del(o.id)} className="mt-3 inline-flex items-center gap-1 text-sm text-destructive hover:underline">
-            <Trash2 className="h-3 w-3" /> удалить
+    <div>
+      <div className="mb-4 flex flex-wrap gap-2">
+        {(["all", "new", "in_progress", "done", "cancelled"] as const).map((s) => (
+          <button
+            key={s}
+            onClick={() => setFilter(s)}
+            className={`brutal-border px-3 py-1 font-mono text-xs uppercase ${filter === s ? "bg-ink text-paper" : "bg-paper hover:bg-acid"}`}
+          >
+            {s === "all" ? "ВСЕ" : STATUS_LABELS[s]} <span className="opacity-60">· {counts[s] ?? 0}</span>
           </button>
+        ))}
+      </div>
+
+      {visible.length === 0 ? (
+        <div className="brutal-card p-10 text-center font-display text-2xl">ЗАЯВОК НЕТ</div>
+      ) : (
+        <div className="space-y-4">
+          {visible.map((o) => (
+            <div key={o.id} className="brutal-card p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={`brutal-border px-2 py-0.5 font-mono text-[10px] ${STATUS_COLORS[o.status] ?? "bg-paper"}`}>
+                      {STATUS_LABELS[o.status] ?? o.status}
+                    </span>
+                    <div className="font-display text-xl">{o.customer_name}</div>
+                  </div>
+                  <div className="mt-1 font-mono text-sm opacity-70">{o.contact}{o.telegram && ` · ${o.telegram}`}</div>
+                  <div className="font-mono text-xs opacity-50">{new Date(o.created_at).toLocaleString("ru-RU")}</div>
+                </div>
+                <div className="text-right">
+                  <div className="font-display text-2xl">{formatPrice(o.total)}</div>
+                  <select value={o.status} onChange={(e) => updateStatus(o.id, e.target.value)} className="mt-1 brutal-border bg-paper p-1 font-mono text-xs">
+                    {Object.keys(STATUS_LABELS).map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
+                  </select>
+                </div>
+              </div>
+              <div className="mt-3 border-t-[3px] border-ink pt-3">
+                <div className="font-mono text-xs uppercase opacity-70">ПОЗИЦИИ</div>
+                <ul className="mt-1 space-y-1 text-sm">
+                  {o.items.map((it) => (
+                    <li key={it.id}>{it.emoji} {it.title} — {it.qty} × {formatPrice(it.price)}</li>
+                  ))}
+                </ul>
+              </div>
+              {o.comment && (
+                <div className="mt-3 brutal-border bg-acid/30 p-3 text-sm"><b>Комментарий:</b> {o.comment}</div>
+              )}
+              <button onClick={() => del(o.id)} className="mt-3 inline-flex items-center gap-1 text-sm text-destructive hover:underline">
+                <Trash2 className="h-3 w-3" /> удалить
+              </button>
+            </div>
+          ))}
         </div>
-      ))}
+      )}
     </div>
   );
 }
 
 const empty: Partial<Service> = {
   slug: "", title: "", tagline: "", description: "", price: 0, delivery_days: 3,
-  category: "prompts", emoji: "⚡", features: [], is_active: true,
+  category: "prompts", emoji: "⚡", features: [], is_active: true, image_url: "",
 };
 
 function ServicesTab() {
