@@ -291,6 +291,32 @@ function Editor({ value, onChange, onSave, onCancel }: { value: Partial<Service>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <Inp label="EMOJI" value={value.emoji ?? ""} onChange={(v) => set("emoji", v)} />
           <Inp label="SLUG" value={value.slug ?? ""} onChange={(v) => set("slug", v)} />
+          <div className="sm:col-span-2">
+            <label className="font-mono text-xs uppercase tracking-widest">ФОТО УСЛУГИ</label>
+            <div className="mt-1 flex items-start gap-3">
+              <div className="brutal-border h-28 w-28 shrink-0 overflow-hidden bg-paper flex items-center justify-center">
+                {value.image_url
+                  ? <img src={value.image_url} alt="" className="h-full w-full object-cover" />
+                  : <ImageOff className="h-8 w-8 opacity-40" />}
+              </div>
+              <div className="flex flex-col gap-2">
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadImage(f); }}
+                  className="hidden"
+                />
+                <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} className="brutal-border bg-acid px-3 py-2 font-display text-sm brutal-shadow inline-flex items-center gap-2 disabled:opacity-50">
+                  <Upload className="h-4 w-4" strokeWidth={3} /> {uploading ? "ЗАГРУЗКА..." : "ЗАГРУЗИТЬ С КОМПЬЮТЕРА"}
+                </button>
+                {value.image_url && (
+                  <button type="button" onClick={() => set("image_url", "")} className="text-xs underline text-destructive self-start">убрать фото</button>
+                )}
+                <div className="font-mono text-[10px] opacity-60">JPG / PNG / WebP, до 5 МБ</div>
+              </div>
+            </div>
+          </div>
           <Inp label="НАЗВАНИЕ" value={value.title ?? ""} onChange={(v) => set("title", v)} cls="sm:col-span-2" />
           <Inp label="СЛОГАН" value={value.tagline ?? ""} onChange={(v) => set("tagline", v)} cls="sm:col-span-2" />
           <Inp label="ЦЕНА" type="number" value={String(value.price ?? 0)} onChange={(v) => set("price", Number(v))} />
