@@ -17,6 +17,11 @@ export function ServiceCard({ service, accent = "acid" }: { service: Service; ac
         </span>
         <span className="text-3xl leading-none">{service.emoji}</span>
       </div>
+      {service.image_url && (
+        <Link to="/service/$slug" params={{ slug: service.slug }} className="block border-b-[3px] border-ink">
+          <img src={service.image_url} alt={service.title} className="h-44 w-full object-cover" loading="lazy" />
+        </Link>
+      )}
 
       <div className="flex-1 p-5">
         <Link to="/service/$slug" params={{ slug: service.slug }} className="block">

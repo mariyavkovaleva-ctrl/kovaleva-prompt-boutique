@@ -55,6 +55,9 @@ function ServicePage() {
             </span>
             <span className="text-6xl">{service.emoji}</span>
           </div>
+          {service.image_url && (
+            <img src={service.image_url} alt={service.title} className="block w-full max-h-[480px] object-cover border-b-[3px] border-ink" />
+          )}
           <div className="p-6 sm:p-10">
             <h1 className="font-display text-4xl sm:text-6xl leading-[0.95]">{service.title}</h1>
             <p className="mt-3 font-display text-xl text-hot">{service.tagline}</p>
