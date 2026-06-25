@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as OfferRouteImport } from './routes/offer'
 import { Route as DeliveryRouteImport } from './routes/delivery'
 import { Route as CatalogRouteImport } from './routes/catalog'
 import { Route as CartRouteImport } from './routes/cart'
@@ -19,6 +20,11 @@ import { Route as ServiceSlugRouteImport } from './routes/service.$slug'
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OfferRoute = OfferRouteImport.update({
+  id: '/offer',
+  path: '/offer',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DeliveryRoute = DeliveryRouteImport.update({
@@ -52,6 +58,7 @@ export interface FileRoutesByFullPath {
   '/cart': typeof CartRoute
   '/catalog': typeof CatalogRoute
   '/delivery': typeof DeliveryRoute
+  '/offer': typeof OfferRoute
   '/privacy': typeof PrivacyRoute
   '/service/$slug': typeof ServiceSlugRoute
 }
@@ -60,6 +67,7 @@ export interface FileRoutesByTo {
   '/cart': typeof CartRoute
   '/catalog': typeof CatalogRoute
   '/delivery': typeof DeliveryRoute
+  '/offer': typeof OfferRoute
   '/privacy': typeof PrivacyRoute
   '/service/$slug': typeof ServiceSlugRoute
 }
@@ -69,6 +77,7 @@ export interface FileRoutesById {
   '/cart': typeof CartRoute
   '/catalog': typeof CatalogRoute
   '/delivery': typeof DeliveryRoute
+  '/offer': typeof OfferRoute
   '/privacy': typeof PrivacyRoute
   '/service/$slug': typeof ServiceSlugRoute
 }
@@ -79,16 +88,25 @@ export interface FileRouteTypes {
     | '/cart'
     | '/catalog'
     | '/delivery'
+    | '/offer'
     | '/privacy'
     | '/service/$slug'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/cart' | '/catalog' | '/delivery' | '/privacy' | '/service/$slug'
+  to:
+    | '/'
+    | '/cart'
+    | '/catalog'
+    | '/delivery'
+    | '/offer'
+    | '/privacy'
+    | '/service/$slug'
   id:
     | '__root__'
     | '/'
     | '/cart'
     | '/catalog'
     | '/delivery'
+    | '/offer'
     | '/privacy'
     | '/service/$slug'
   fileRoutesById: FileRoutesById
@@ -98,6 +116,7 @@ export interface RootRouteChildren {
   CartRoute: typeof CartRoute
   CatalogRoute: typeof CatalogRoute
   DeliveryRoute: typeof DeliveryRoute
+  OfferRoute: typeof OfferRoute
   PrivacyRoute: typeof PrivacyRoute
   ServiceSlugRoute: typeof ServiceSlugRoute
 }
@@ -109,6 +128,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/offer': {
+      id: '/offer'
+      path: '/offer'
+      fullPath: '/offer'
+      preLoaderRoute: typeof OfferRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/delivery': {
@@ -154,6 +180,7 @@ const rootRouteChildren: RootRouteChildren = {
   CartRoute: CartRoute,
   CatalogRoute: CatalogRoute,
   DeliveryRoute: DeliveryRoute,
+  OfferRoute: OfferRoute,
   PrivacyRoute: PrivacyRoute,
   ServiceSlugRoute: ServiceSlugRoute,
 }
