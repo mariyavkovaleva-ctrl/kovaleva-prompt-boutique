@@ -59,6 +59,7 @@ export type Database = {
           emoji: string
           features: Json
           id: string
+          image_url: string
           is_active: boolean
           price: number
           slug: string
@@ -74,6 +75,7 @@ export type Database = {
           emoji?: string
           features?: Json
           id?: string
+          image_url?: string
           is_active?: boolean
           price?: number
           slug: string
@@ -89,6 +91,7 @@ export type Database = {
           emoji?: string
           features?: Json
           id?: string
+          image_url?: string
           is_active?: boolean
           price?: number
           slug?: string

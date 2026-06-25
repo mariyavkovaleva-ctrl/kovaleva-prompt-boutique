@@ -1,11 +1,24 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import { Pencil, Plus, Trash2, LogOut } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Pencil, Plus, Trash2, LogOut, Upload, ImageOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { formatPrice, type Order, type Service } from "@/lib/types";
 import { toast } from "sonner";
+
+const STATUS_LABELS: Record<string, string> = {
+  new: "НОВАЯ",
+  in_progress: "В РАБОТЕ",
+  done: "ВЫПОЛНЕНА",
+  cancelled: "ОТМЕНА",
+};
+const STATUS_COLORS: Record<string, string> = {
+  new: "bg-acid text-ink",
+  in_progress: "bg-hot text-paper",
+  done: "bg-ink text-acid",
+  cancelled: "bg-paper text-ink opacity-60",
+};
 
 export const Route = createFileRoute("/admin")({
   head: () => ({ meta: [{ title: "Админка — PROMPT/SHOP" }] }),
@@ -64,8 +77,10 @@ function Admin() {
   );
 }
 
+
 function OrdersTab() {
   const qc = useQueryClient();
+  const [filter, setFilter] = useState<string>("all");
   const { data: orders = [], isLoading } = useQuery({
     queryKey: ["orders"],
     queryFn: async () => {
@@ -91,48 +106,74 @@ function OrdersTab() {
   };
 
   if (isLoading) return <div>Загрузка...</div>;
-  if (orders.length === 0) return <div className="brutal-card p-10 text-center font-display text-2xl">ЗАЯВОК ПОКА НЕТ</div>;
+
+  const counts: Record<string, number> = { all: orders.length };
+  for (const o of orders) counts[o.status] = (counts[o.status] ?? 0) + 1;
+  const visible = filter === "all" ? orders : orders.filter((o) => o.status === filter);
 
   return (
-    <div className="space-y-4">
-      {orders.map((o) => (
-        <div key={o.id} className="brutal-card p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <div className="font-display text-xl">{o.customer_name}</div>
-              <div className="font-mono text-sm opacity-70">{o.contact}{o.telegram && ` · ${o.telegram}`}</div>
-              <div className="font-mono text-xs opacity-50">{new Date(o.created_at).toLocaleString("ru-RU")}</div>
-            </div>
-            <div className="text-right">
-              <div className="font-display text-2xl">{formatPrice(o.total)}</div>
-              <select value={o.status} onChange={(e) => updateStatus(o.id, e.target.value)} className="mt-1 brutal-border bg-paper p-1 font-mono text-xs">
-                {["new", "in_progress", "done", "cancelled"].map((s) => <option key={s} value={s}>{s}</option>)}
-              </select>
-            </div>
-          </div>
-          <div className="mt-3 border-t-[3px] border-ink pt-3">
-            <div className="font-mono text-xs uppercase opacity-70">ПОЗИЦИИ</div>
-            <ul className="mt-1 space-y-1 text-sm">
-              {o.items.map((it) => (
-                <li key={it.id}>{it.emoji} {it.title} — {it.qty} × {formatPrice(it.price)}</li>
-              ))}
-            </ul>
-          </div>
-          {o.comment && (
-            <div className="mt-3 brutal-border bg-acid/30 p-3 text-sm"><b>Комментарий:</b> {o.comment}</div>
-          )}
-          <button onClick={() => del(o.id)} className="mt-3 inline-flex items-center gap-1 text-sm text-destructive hover:underline">
-            <Trash2 className="h-3 w-3" /> удалить
+    <div>
+      <div className="mb-4 flex flex-wrap gap-2">
+        {(["all", "new", "in_progress", "done", "cancelled"] as const).map((s) => (
+          <button
+            key={s}
+            onClick={() => setFilter(s)}
+            className={`brutal-border px-3 py-1 font-mono text-xs uppercase ${filter === s ? "bg-ink text-paper" : "bg-paper hover:bg-acid"}`}
+          >
+            {s === "all" ? "ВСЕ" : STATUS_LABELS[s]} <span className="opacity-60">· {counts[s] ?? 0}</span>
           </button>
+        ))}
+      </div>
+
+      {visible.length === 0 ? (
+        <div className="brutal-card p-10 text-center font-display text-2xl">ЗАЯВОК НЕТ</div>
+      ) : (
+        <div className="space-y-4">
+          {visible.map((o) => (
+            <div key={o.id} className="brutal-card p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={`brutal-border px-2 py-0.5 font-mono text-[10px] ${STATUS_COLORS[o.status] ?? "bg-paper"}`}>
+                      {STATUS_LABELS[o.status] ?? o.status}
+                    </span>
+                    <div className="font-display text-xl">{o.customer_name}</div>
+                  </div>
+                  <div className="mt-1 font-mono text-sm opacity-70">{o.contact}{o.telegram && ` · ${o.telegram}`}</div>
+                  <div className="font-mono text-xs opacity-50">{new Date(o.created_at).toLocaleString("ru-RU")}</div>
+                </div>
+                <div className="text-right">
+                  <div className="font-display text-2xl">{formatPrice(o.total)}</div>
+                  <select value={o.status} onChange={(e) => updateStatus(o.id, e.target.value)} className="mt-1 brutal-border bg-paper p-1 font-mono text-xs">
+                    {Object.keys(STATUS_LABELS).map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
+                  </select>
+                </div>
+              </div>
+              <div className="mt-3 border-t-[3px] border-ink pt-3">
+                <div className="font-mono text-xs uppercase opacity-70">ПОЗИЦИИ</div>
+                <ul className="mt-1 space-y-1 text-sm">
+                  {o.items.map((it) => (
+                    <li key={it.id}>{it.emoji} {it.title} — {it.qty} × {formatPrice(it.price)}</li>
+                  ))}
+                </ul>
+              </div>
+              {o.comment && (
+                <div className="mt-3 brutal-border bg-acid/30 p-3 text-sm"><b>Комментарий:</b> {o.comment}</div>
+              )}
+              <button onClick={() => del(o.id)} className="mt-3 inline-flex items-center gap-1 text-sm text-destructive hover:underline">
+                <Trash2 className="h-3 w-3" /> удалить
+              </button>
+            </div>
+          ))}
         </div>
-      ))}
+      )}
     </div>
   );
 }
 
 const empty: Partial<Service> = {
   slug: "", title: "", tagline: "", description: "", price: 0, delivery_days: 3,
-  category: "prompts", emoji: "⚡", features: [], is_active: true,
+  category: "prompts", emoji: "⚡", features: [], is_active: true, image_url: "",
 };
 
 function ServicesTab() {
@@ -161,6 +202,7 @@ function ServicesTab() {
       emoji: editing.emoji,
       features: editing.features ?? [],
       is_active: editing.is_active ?? true,
+      image_url: editing.image_url ?? "",
     };
     const { error } = editing.id
       ? await supabase.from("services").update(payload).eq("id", editing.id)
@@ -214,6 +256,31 @@ function ServicesTab() {
 
 function Editor({ value, onChange, onSave, onCancel }: { value: Partial<Service>; onChange: (v: Partial<Service>) => void; onSave: () => void; onCancel: () => void }) {
   const set = <K extends keyof Service>(k: K, v: Service[K] | unknown) => onChange({ ...value, [k]: v as Service[K] });
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+
+  const uploadImage = async (file: File) => {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) return toast.error("Файл больше 5 МБ");
+    setUploading(true);
+    try {
+      const ext = file.name.split(".").pop() || "jpg";
+      const path = `${crypto.randomUUID()}.${ext}`;
+      const { error: upErr } = await supabase.storage.from("service-images").upload(path, file, {
+        contentType: file.type, upsert: false,
+      });
+      if (upErr) throw upErr;
+      const { data, error: sErr } = await supabase.storage.from("service-images").createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
+      if (sErr) throw sErr;
+      set("image_url", data.signedUrl);
+      toast.success("Фото загружено");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Ошибка загрузки");
+    } finally {
+      setUploading(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  };
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-auto bg-ink/70 p-4 sm:p-10">
       <div className="w-full max-w-2xl brutal-card p-6">
@@ -224,6 +291,32 @@ function Editor({ value, onChange, onSave, onCancel }: { value: Partial<Service>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <Inp label="EMOJI" value={value.emoji ?? ""} onChange={(v) => set("emoji", v)} />
           <Inp label="SLUG" value={value.slug ?? ""} onChange={(v) => set("slug", v)} />
+          <div className="sm:col-span-2">
+            <label className="font-mono text-xs uppercase tracking-widest">ФОТО УСЛУГИ</label>
+            <div className="mt-1 flex items-start gap-3">
+              <div className="brutal-border h-28 w-28 shrink-0 overflow-hidden bg-paper flex items-center justify-center">
+                {value.image_url
+                  ? <img src={value.image_url} alt="" className="h-full w-full object-cover" />
+                  : <ImageOff className="h-8 w-8 opacity-40" />}
+              </div>
+              <div className="flex flex-col gap-2">
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadImage(f); }}
+                  className="hidden"
+                />
+                <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} className="brutal-border bg-acid px-3 py-2 font-display text-sm brutal-shadow inline-flex items-center gap-2 disabled:opacity-50">
+                  <Upload className="h-4 w-4" strokeWidth={3} /> {uploading ? "ЗАГРУЗКА..." : "ЗАГРУЗИТЬ С КОМПЬЮТЕРА"}
+                </button>
+                {value.image_url && (
+                  <button type="button" onClick={() => set("image_url", "")} className="text-xs underline text-destructive self-start">убрать фото</button>
+                )}
+                <div className="font-mono text-[10px] opacity-60">JPG / PNG / WebP, до 5 МБ</div>
+              </div>
+            </div>
+          </div>
           <Inp label="НАЗВАНИЕ" value={value.title ?? ""} onChange={(v) => set("title", v)} cls="sm:col-span-2" />
           <Inp label="СЛОГАН" value={value.tagline ?? ""} onChange={(v) => set("tagline", v)} cls="sm:col-span-2" />
           <Inp label="ЦЕНА" type="number" value={String(value.price ?? 0)} onChange={(v) => set("price", Number(v))} />

@@ -10,6 +10,7 @@ export type Service = {
   features: string[];
   emoji: string;
   is_active: boolean;
+  image_url: string;
   created_at: string;
   updated_at: string;
 };
