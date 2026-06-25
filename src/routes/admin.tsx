@@ -77,16 +77,6 @@ function Admin() {
   );
 }
 
-function OrdersTab() {
-  const qc = useQueryClient();
-  const { data: orders = [], isLoading } = useQuery({
-    queryKey: ["orders"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("orders").select("*").order("created_at", { ascending: false });
-      if (error) throw error;
-      return (data ?? []) as unknown as Order[];
-    },
-  });
 
 function OrdersTab() {
   const qc = useQueryClient();
