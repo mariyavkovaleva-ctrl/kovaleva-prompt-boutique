@@ -1,11 +1,24 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import { Pencil, Plus, Trash2, LogOut } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Pencil, Plus, Trash2, LogOut, Upload, ImageOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { formatPrice, type Order, type Service } from "@/lib/types";
 import { toast } from "sonner";
+
+const STATUS_LABELS: Record<string, string> = {
+  new: "НОВАЯ",
+  in_progress: "В РАБОТЕ",
+  done: "ВЫПОЛНЕНА",
+  cancelled: "ОТМЕНА",
+};
+const STATUS_COLORS: Record<string, string> = {
+  new: "bg-acid text-ink",
+  in_progress: "bg-hot text-paper",
+  done: "bg-ink text-acid",
+  cancelled: "bg-paper text-ink opacity-60",
+};
 
 export const Route = createFileRoute("/admin")({
   head: () => ({ meta: [{ title: "Админка — PROMPT/SHOP" }] }),
