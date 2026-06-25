@@ -38,7 +38,7 @@ function Cart() {
       contact: parsed.data.contact,
       telegram: parsed.data.telegram,
       comment: parsed.data.comment,
-      items: items as unknown as object,
+      items: items as never,
       total,
     });
     setSubmitting(false);
