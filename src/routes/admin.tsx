@@ -202,6 +202,7 @@ function ServicesTab() {
       emoji: editing.emoji,
       features: editing.features ?? [],
       is_active: editing.is_active ?? true,
+      image_url: editing.image_url ?? "",
     };
     const { error } = editing.id
       ? await supabase.from("services").update(payload).eq("id", editing.id)
@@ -255,6 +256,31 @@ function ServicesTab() {
 
 function Editor({ value, onChange, onSave, onCancel }: { value: Partial<Service>; onChange: (v: Partial<Service>) => void; onSave: () => void; onCancel: () => void }) {
   const set = <K extends keyof Service>(k: K, v: Service[K] | unknown) => onChange({ ...value, [k]: v as Service[K] });
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+
+  const uploadImage = async (file: File) => {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) return toast.error("Файл больше 5 МБ");
+    setUploading(true);
+    try {
+      const ext = file.name.split(".").pop() || "jpg";
+      const path = `${crypto.randomUUID()}.${ext}`;
+      const { error: upErr } = await supabase.storage.from("service-images").upload(path, file, {
+        contentType: file.type, upsert: false,
+      });
+      if (upErr) throw upErr;
+      const { data, error: sErr } = await supabase.storage.from("service-images").createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
+      if (sErr) throw sErr;
+      set("image_url", data.signedUrl);
+      toast.success("Фото загружено");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Ошибка загрузки");
+    } finally {
+      setUploading(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  };
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-auto bg-ink/70 p-4 sm:p-10">
       <div className="w-full max-w-2xl brutal-card p-6">
