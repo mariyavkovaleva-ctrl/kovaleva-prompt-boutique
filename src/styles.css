@@ -1,0 +1,107 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@theme inline {
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+  --radius-4xl: 0px;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-acid: var(--acid);
+  --color-acid-foreground: var(--acid-foreground);
+  --color-hot: var(--hot);
+  --color-hot-foreground: var(--hot-foreground);
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
+  --font-display: "Archivo Black", system-ui, sans-serif;
+  --font-sans: "Hind", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --shadow-brutal: 6px 6px 0 0 var(--ink);
+  --shadow-brutal-lg: 10px 10px 0 0 var(--ink);
+  --shadow-brutal-acid: 6px 6px 0 0 var(--acid);
+  --shadow-brutal-hot: 6px 6px 0 0 var(--hot);
+}
+
+:root {
+  --radius: 0px;
+  --ink: oklch(0.05 0 0);
+  --paper: oklch(0.97 0.005 90);
+  --acid: oklch(0.95 0.27 122);            /* #d4ff00 */
+  --acid-foreground: oklch(0.05 0 0);
+  --hot: oklch(0.68 0.28 0);                /* #ff2e88 */
+  --hot-foreground: oklch(0.97 0 0);
+
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--paper);
+  --card-foreground: var(--ink);
+  --popover: var(--paper);
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: var(--paper);
+  --secondary: var(--acid);
+  --secondary-foreground: var(--ink);
+  --muted: oklch(0.92 0.01 90);
+  --muted-foreground: oklch(0.4 0 0);
+  --accent: var(--hot);
+  --accent-foreground: var(--paper);
+  --destructive: oklch(0.55 0.25 25);
+  --destructive-foreground: var(--paper);
+  --border: var(--ink);
+  --input: var(--ink);
+  --ring: var(--hot);
+}
+
+@layer base {
+  * { border-color: var(--border); }
+  html, body { background: var(--background); color: var(--foreground); }
+  body { font-family: var(--font-sans); }
+  h1, h2, h3, h4, h5 { font-family: var(--font-display); letter-spacing: -0.02em; }
+}
+
+@utility brutal-border { border: 3px solid var(--ink); }
+@utility brutal-card { border: 3px solid var(--ink); background: var(--paper); box-shadow: 6px 6px 0 0 var(--ink); }
+@utility brutal-shadow { box-shadow: 6px 6px 0 0 var(--ink); }
+@utility brutal-shadow-lg { box-shadow: 10px 10px 0 0 var(--ink); }
+@utility tape {
+  background-image: repeating-linear-gradient(45deg, var(--ink) 0 14px, var(--acid) 14px 28px);
+}
+@utility marquee-track {
+  animation: marquee 30s linear infinite;
+}
+
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@keyframes glitch-shift {
+  0%, 100% { transform: translate(0); }
+  20% { transform: translate(-2px, 1px); }
+  40% { transform: translate(2px, -1px); }
+  60% { transform: translate(-1px, -2px); }
+  80% { transform: translate(1px, 2px); }
+}
+.glitch:hover { animation: glitch-shift 0.3s linear; }
