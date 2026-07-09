@@ -1,0 +1,1 @@
+var e={prompts:`ПРОМПТЫ`,agents:`АГЕНТЫ`,consulting:`КОНСАЛТ`,content:`КОНТЕНТ`,general:`ВСЁ ОСТАЛЬНОЕ`};function t(e){return new Intl.NumberFormat(`ru-RU`).format(Math.round(e))+` ₽`}export{t as n,e as t};
